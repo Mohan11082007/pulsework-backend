@@ -1,3 +1,4 @@
+
 require('dotenv').config();
 
 const express = require('express');
@@ -13,7 +14,8 @@ const app = express();
 // CORS configuration
 const allowedOrigins = [
     'http://localhost:5173',
-    'https://pulseworksweb.netlify.app'
+    'https://pulseworksweb.netlify.app',
+    'https://agent-6b18f763099339d68c29fc--pulsework-frontend.netlify.app'
 ];
 
 app.use(cors({
@@ -24,16 +26,16 @@ app.use(cors({
             callback(new Error('Not allowed by CORS: ' + origin));
         }
     },
-    credentials: true
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
 app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 
-// Static uploads
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-// Health check
 app.get('/api/health', (req, res) => {
     res.json({
         status: 'ok',
@@ -41,25 +43,22 @@ app.get('/api/health', (req, res) => {
     });
 });
 
-// API routes
 app.use('/api/v1/auth', require('./routes/authRoutes'));
 app.use('/api/v1/tasks', require('./routes/taskRoutes'));
 app.use('/api/v1/admin', require('./routes/adminRoutes'));
 
-// Error handling
 app.use(notFound);
 app.use(errorHandler);
 
-// Start server after database connection
-const PORT = process.env.PORT || 5000;
+const port = process.env.PORT || 5000;
 
 connectDB()
     .then(() => {
-        app.listen(PORT, '0.0.0.0', () => {
-            console.log(`PulseWorks API listening on port ${PORT}`);
+        app.listen(port, '0.0.0.0', () => {
+            console.log(`PulseWorks API listening on ${port}`);
         });
     })
-    .catch((error) => {
-        console.error('Server startup failed:', error.message);
+    .catch(err => {
+        console.error('Database connection failed:', err.message);
         process.exit(1);
     });
